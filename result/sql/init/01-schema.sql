@@ -51,12 +51,12 @@ CREATE TABLE asset (
 );
 
 CREATE TABLE rental_order (
-    order_id integer PRIMARY KEY,
-    customer_id integer NOT NULL REFERENCES customer (customer_id),
-    staff_id integer NOT NULL REFERENCES staff (staff_id), -- coordinator
-    start_at timestamp NOT NULL,
-    end_at timestamp NOT NULL,
-    status text NOT NULL DEFAULT 'requested' CHECK (
+    order_id INT PRIMARY KEY,
+    customer_id INT NOT NULL REFERENCES customer (customer_id),
+    staff_id INT NOT NULL REFERENCES staff (staff_id),
+    start_at TIMESTAMP NOT NULL,
+    end_at TIMESTAMP NOT NULL,
+    status TEXT NOT NULL DEFAULT 'requested' CHECK (
         status IN (
             'requested',
             'confirmed',
@@ -69,40 +69,40 @@ CREATE TABLE rental_order (
 );
 
 CREATE TABLE order_line (
-    order_line_id integer PRIMARY KEY,
-    order_id integer NOT NULL REFERENCES rental_order (order_id),
-    model_id integer NOT NULL REFERENCES equipment_model (model_id),
-    quantity integer NOT NULL CHECK (quantity > 0),
+    order_line_id INT PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES rental_order (order_id),
+    model_id INT NOT NULL REFERENCES equipment_model (model_id),
+    quantity INT NOT NULL CHECK (quantity > 0),
     UNIQUE (order_id, model_id)
 );
 
 CREATE TABLE allocation (
-    allocation_id integer PRIMARY KEY,
-    order_line_id integer NOT NULL REFERENCES order_line (order_line_id),
-    asset_id integer NOT NULL REFERENCES asset (asset_id),
+    allocation_id INT PRIMARY KEY,
+    order_line_id INT NOT NULL REFERENCES order_line (order_line_id),
+    asset_id INT NOT NULL REFERENCES asset (asset_id),
     UNIQUE (order_line_id, asset_id)
 );
 
 CREATE TABLE handover (
-    handover_id integer PRIMARY KEY,
-    allocation_id integer NOT NULL UNIQUE REFERENCES allocation (allocation_id),
-    staff_id integer NOT NULL REFERENCES staff (staff_id),
-    handed_at timestamp NOT NULL,
-    condition_out text NOT NULL
+    handover_id INT PRIMARY KEY,
+    allocation_id INT NOT NULL UNIQUE REFERENCES allocation (allocation_id),
+    staff_id INT NOT NULL REFERENCES staff (staff_id),
+    handed_at TIMESTAMP NOT NULL,
+    condition_out TEXT NOT NULL
 );
 
 CREATE TABLE asset_return (
-    return_id integer PRIMARY KEY,
-    allocation_id integer NOT NULL UNIQUE REFERENCES allocation (allocation_id),
-    staff_id integer NOT NULL REFERENCES staff (staff_id),
-    returned_at timestamp NOT NULL
+    return_id INT PRIMARY KEY,
+    allocation_id INT NOT NULL UNIQUE REFERENCES allocation (allocation_id),
+    staff_id INT NOT NULL REFERENCES staff (staff_id),
+    returned_at TIMESTAMP NOT NULL
 );
 
 CREATE TABLE inspection (
-    inspection_id integer PRIMARY KEY,
-    asset_id integer NOT NULL REFERENCES asset (asset_id),
-    return_id integer REFERENCES asset_return (return_id),
-    staff_id integer NOT NULL REFERENCES staff (staff_id),
-    result text NOT NULL CHECK (result IN ('ok', 'damaged')),
-    inspected_at timestamp NOT NULL
+    inspection_id INT PRIMARY KEY,
+    asset_id INT NOT NULL REFERENCES asset (asset_id),
+    return_id INT REFERENCES asset_return (return_id),
+    staff_id INT NOT NULL REFERENCES staff (staff_id),
+    result INT NOT NULL CHECK (result IN ('ok', 'damaged')),
+    inspected_at TIMESTAMP NOT NULL
 );
