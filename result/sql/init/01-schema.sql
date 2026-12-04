@@ -40,7 +40,7 @@ CREATE TABLE equipment_model (
 CREATE TABLE asset (
     asset_id INT PRIMARY KEY,
     model_id INT NOT NULL REFERENCES equipment_model (model_id),
-    serial_no INT NOT NULL UNIQUE,
+    serial_no TEXT NOT NULL UNIQUE,
     status TEXT NOT NULL DEFAULT 'available' CHECK (
         status IN (
             'available',
@@ -103,6 +103,6 @@ CREATE TABLE inspection (
     asset_id INT NOT NULL REFERENCES asset (asset_id),
     return_id INT REFERENCES asset_return (return_id),
     staff_id INT NOT NULL REFERENCES staff (staff_id),
-    result INT NOT NULL CHECK (result IN ('ok', 'damaged')),
+    result TEXT NOT NULL CHECK (result IN ('ok', 'damaged')),
     inspected_at TIMESTAMP NOT NULL
 );
