@@ -45,9 +45,14 @@ GROUP BY m.model_id, m.name
 ORDER BY utilisation_pct DESC
 LIMIT 5;
 
-SELECT a.serial_no, count(*) AS damaged_count, max(i.inspected_at) AS last_damage
+SELECT a.serial_no, count(*) AS damaged_count, count(DISTINCT o.customer_id) AS customers,
+       max(i.inspected_at) AS last_damage
 FROM inspection i
 JOIN asset a ON a.asset_id = i.asset_id
+JOIN asset_return r ON r.return_id = i.return_id
+JOIN allocation al ON al.allocation_id = r.allocation_id
+JOIN order_line ol ON ol.order_line_id = al.order_line_id
+JOIN rental_order o ON o.order_id = ol.order_id
 WHERE i.result = 'damaged'
 GROUP BY a.serial_no
 ORDER BY damaged_count DESC, a.serial_no
