@@ -139,9 +139,37 @@ WHERE order_id >= 100001 AND status = 'closed';
 
 INSERT INTO inspection
 SELECT order_id, 100001 + (order_id - 100001) % 500, order_id, 100008 + order_id % 3,
-       CASE WHEN order_id % 40 = 0 THEN 'damaged' ELSE 'ok' END,
-       end_at + INTERVAL '30 minutes'
+    CASE WHEN order_id % 37 = 0 THEN 'damaged' ELSE 'ok' END,
+    end_at + INTERVAL '30 minutes'
 FROM rental_order
 WHERE order_id >= 100001 AND status = 'closed';
 
 SELECT status, count(*) FROM rental_order WHERE order_id >= 100001 GROUP BY status ORDER BY status;
+
+
+
+SELECT 'rental_order' AS table_name, count(*) FROM rental_order
+UNION ALL SELECT 'order_line', count(*) FROM order_line
+UNION ALL SELECT 'allocation', count(*) FROM allocation
+UNION ALL SELECT 'handover', count(*) FROM handover
+UNION ALL SELECT 'asset_return', count(*) FROM asset_return
+UNION ALL SELECT 'inspection', count(*) FROM inspection;
+
+SELECT count(*) AS returns_without_handover
+FROM asset_return r
+LEFT JOIN handover h ON h.allocation_id = r.allocation_id
+WHERE h.handover_id IS NULL;
+
+SELECT count(*) AS overlapping_pairs
+FROM allocation a1
+JOIN order_line l1 ON l1.order_line_id = a1.order_line_id
+JOIN rental_order o1 ON o1.order_id = l1.order_id
+JOIN allocation a2 ON a2.asset_id = a1.asset_id AND a2.allocation_id > a1.allocation_id
+JOIN order_line l2 ON l2.order_line_id = a2.order_line_id
+JOIN rental_order o2 ON o2.order_id = l2.order_id
+WHERE o1.status <> 'cancelled'
+  AND o2.status <> 'cancelled'
+  AND o1.start_at < o2.end_at + INTERVAL '3 hours'
+  AND o2.start_at < o1.end_at + INTERVAL '3 hours';
+
+ANALYZE;
