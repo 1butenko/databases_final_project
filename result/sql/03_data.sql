@@ -74,3 +74,29 @@ LEFT JOIN allocation al ON al.order_line_id = ol.order_line_id
 WHERE o.order_id BETWEEN 1 AND 999
 GROUP BY o.order_id, o.status, o.start_at, o.end_at
 ORDER BY o.order_id;
+
+
+
+INSERT INTO customer
+SELECT g, 'customer' || g || '@example.test', 'Customer ' || g, NULL
+FROM generate_series(100001, 101000) AS g;
+
+INSERT INTO staff
+SELECT g, 'staff' || g || '@example.test', 'Staff ' || g, NULL,
+       CASE WHEN g <= 100004 THEN 'coordinator'
+            WHEN g <= 100007 THEN 'warehouse'
+            ELSE 'technician' END
+FROM generate_series(100001, 100010) AS g;
+
+INSERT INTO equipment_model
+SELECT g, 'Model ' || g, 'lighting', 10 + (g % 30) * 2
+FROM generate_series(100001, 100030) AS g;
+
+INSERT INTO asset
+SELECT g, 100001 + (g - 100001) % 30, 'SN-' || g, 'available'
+FROM generate_series(100001, 100500) AS g;
+
+SELECT 'customer' AS table_name, count(*) FROM customer WHERE customer_id >= 100001
+UNION ALL SELECT 'staff', count(*) FROM staff WHERE staff_id >= 100001
+UNION ALL SELECT 'equipment_model', count(*) FROM equipment_model WHERE model_id >= 100001
+UNION ALL SELECT 'asset', count(*) FROM asset WHERE asset_id >= 100001;
