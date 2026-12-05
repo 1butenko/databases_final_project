@@ -164,3 +164,62 @@ WHERE order_id = 9401
         AND (r.return_id IS NULL OR i.inspection_id IS NULL));
 
 SELECT order_id, status FROM rental_order WHERE order_id BETWEEN 9400 AND 9499 ORDER BY order_id;
+
+
+INSERT INTO rental_order VALUES (9402, 9400, 9400, '2027-01-14 09:00', '2027-01-15 18:00', 'active');
+INSERT INTO order_line VALUES (9412, 9402, 9400, 2);
+INSERT INTO allocation VALUES (9424, 9412, 9400);
+INSERT INTO allocation VALUES (9425, 9412, 9401);
+INSERT INTO handover VALUES (9432, 9424, 9401, '2027-01-14 09:10', 'no visible damage');
+INSERT INTO handover VALUES (9433, 9425, 9401, '2027-01-14 09:10', 'no visible damage');
+
+INSERT INTO asset_return VALUES (9442, 9424, 9401, '2027-01-15 17:00');
+INSERT INTO inspection VALUES (9452, 9400, 9442, 9402, 'ok', '2027-01-15 17:30');
+
+UPDATE rental_order SET status = 'closed'
+WHERE order_id = 9402
+  AND status = 'active'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM order_line ol
+      JOIN allocation al ON al.order_line_id = ol.order_line_id
+      LEFT JOIN asset_return r ON r.allocation_id = al.allocation_id
+      LEFT JOIN inspection i ON i.return_id = r.return_id
+      WHERE ol.order_id = 9402
+        AND (r.return_id IS NULL OR i.inspection_id IS NULL));
+
+SELECT o.order_id, a.serial_no, o.end_at,
+       TIMESTAMP '2027-01-16 10:00' - o.end_at AS overdue_by
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+JOIN allocation al ON al.order_line_id = ol.order_line_id
+JOIN asset a ON a.asset_id = al.asset_id
+LEFT JOIN asset_return r ON r.allocation_id = al.allocation_id
+WHERE o.status = 'active'
+  AND r.return_id IS NULL
+  AND o.end_at < TIMESTAMP '2027-01-16 10:00'
+  AND o.order_id BETWEEN 9400 AND 9499;
+
+INSERT INTO asset_return VALUES (9443, 9425, 9401, '2027-01-16 11:30');
+INSERT INTO inspection VALUES (9453, 9401, 9443, 9402, 'ok', '2027-01-16 12:00');
+
+UPDATE rental_order SET status = 'closed'
+WHERE order_id = 9402
+  AND status = 'active'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM order_line ol
+      JOIN allocation al ON al.order_line_id = ol.order_line_id
+      LEFT JOIN asset_return r ON r.allocation_id = al.allocation_id
+      LEFT JOIN inspection i ON i.return_id = r.return_id
+      WHERE ol.order_id = 9402
+        AND (r.return_id IS NULL OR i.inspection_id IS NULL));
+
+SELECT a.serial_no, o.end_at, r.returned_at, r.returned_at - o.end_at AS late_by, o.status
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+JOIN allocation al ON al.order_line_id = ol.order_line_id
+JOIN asset a ON a.asset_id = al.asset_id
+JOIN asset_return r ON r.allocation_id = al.allocation_id
+WHERE o.order_id = 9402
+ORDER BY a.serial_no;
