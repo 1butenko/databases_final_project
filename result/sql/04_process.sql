@@ -149,3 +149,18 @@ JOIN asset_return r ON r.allocation_id = al.allocation_id
 JOIN inspection i ON i.return_id = r.return_id
 WHERE al.order_line_id = 9411
 ORDER BY a.serial_no;
+
+
+UPDATE rental_order SET status = 'closed'
+WHERE order_id = 9401
+  AND status = 'active'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM order_line ol
+      JOIN allocation al ON al.order_line_id = ol.order_line_id
+      LEFT JOIN asset_return r ON r.allocation_id = al.allocation_id
+      LEFT JOIN inspection i ON i.return_id = r.return_id
+      WHERE ol.order_id = 9401
+        AND (r.return_id IS NULL OR i.inspection_id IS NULL));
+
+SELECT order_id, status FROM rental_order WHERE order_id BETWEEN 9400 AND 9499 ORDER BY order_id;
