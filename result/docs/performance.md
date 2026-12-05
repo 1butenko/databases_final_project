@@ -1,6 +1,6 @@
 # Performance
 
-Numbers are from the second run of `sql/08_indexes.sql`.
+Numbers are from one run of `sql/08_indexes.sql` on a fresh database, right after `sql/03_data.sql`.
 
 ## Data
 
@@ -25,7 +25,7 @@ Staff run the availability check (Q1) for every new order and the overdue check 
 
 ## Q1: free assets of model 100001, 10-12 December
 
-Q1 returns 0 rows in 10.6 ms, because all 17 assets of this model are booked. Its plan already uses the unique index on `allocation (order_line_id, asset_id)`, so we added no index for it.
+Q1 returns 0 rows in 14.2 ms, because all 17 assets of this model are booked. Its plan already uses the unique index on `allocation (order_line_id, asset_id)`, so we added no index for it.
 
 ## Q2: overdue returns at 2026-12-05 12:00
 
@@ -35,15 +35,15 @@ Q1 returns 0 rows in 10.6 ms, because all 17 assets of this model are booked. It
 |---|---|---|
 | Access to `rental_order` | `Seq Scan` | `Index Scan` |
 | Rows removed by filter | 47 624 | 0 |
-| Buffers on `rental_order` | 800 | 28 |
+| Buffers on `rental_order` | 403 | 28 |
 | Result rows | 72 | 72 |
-| Execution time | 2.698 ms | 0.415 ms |
+| Execution time | 2.712 ms | 0.377 ms |
 
 `status` comes first because Q2 looks for one value, `'active'`, and `end_at` second because it looks for a range.
 
 ## Cost and decision
 
-The index takes 360 kB, the table 6 400 kB. Each new order and each status change also writes to the index, which is cheap at a few orders a day. We keep the index.
+The index takes 360 kB, the table 3 224 kB. Each new order and each status change also writes to the index, which is cheap at a few orders a day. We keep the index.
 
 ## Limitations
 
