@@ -107,3 +107,21 @@ JOIN allocation al ON al.order_line_id = ol.order_line_id
 JOIN asset a ON a.asset_id = al.asset_id
 WHERE o.order_id = 9401
 ORDER BY al.allocation_id;
+
+
+BEGIN;
+INSERT INTO handover VALUES (9430, 9422, 9401, '2027-01-10 09:15', 'no visible damage');
+INSERT INTO handover VALUES (9431, 9423, 9401, '2027-01-10 09:15', 'no visible damage');
+UPDATE rental_order SET status = 'active'
+WHERE order_id = 9401
+  AND status = 'confirmed';
+COMMIT;
+
+SELECT o.order_id, o.status, a.serial_no, h.handed_at, h.condition_out
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+JOIN allocation al ON al.order_line_id = ol.order_line_id
+JOIN asset a ON a.asset_id = al.asset_id
+JOIN handover h ON h.allocation_id = al.allocation_id
+WHERE o.order_id = 9401
+ORDER BY a.serial_no;
