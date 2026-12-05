@@ -31,3 +31,26 @@ WHERE o.status = 'active'
   AND r.return_id IS NULL
   AND o.end_at < TIMESTAMP '2026-12-05 12:00'
 ORDER BY overdue_by DESC, o.order_id;
+
+
+
+CREATE INDEX rental_order_status_end_at_idx ON rental_order (status, end_at);
+ANALYZE rental_order;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT o.order_id, c.name AS customer, a.serial_no, o.end_at,
+       TIMESTAMP '2026-12-05 12:00' - o.end_at AS overdue_by
+FROM rental_order o
+JOIN customer c ON c.customer_id = o.customer_id
+JOIN order_line ol ON ol.order_id = o.order_id
+JOIN allocation al ON al.order_line_id = ol.order_line_id
+JOIN asset a ON a.asset_id = al.asset_id
+JOIN handover h ON h.allocation_id = al.allocation_id
+LEFT JOIN asset_return r ON r.allocation_id = al.allocation_id
+WHERE o.status = 'active'
+  AND r.return_id IS NULL
+  AND o.end_at < TIMESTAMP '2026-12-05 12:00'
+ORDER BY overdue_by DESC, o.order_id;
+
+SELECT pg_size_pretty(pg_relation_size('rental_order_status_end_at_idx')) AS index_size,
+       pg_size_pretty(pg_relation_size('rental_order')) AS table_size;
