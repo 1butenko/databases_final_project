@@ -125,3 +125,27 @@ JOIN asset a ON a.asset_id = al.asset_id
 JOIN handover h ON h.allocation_id = al.allocation_id
 WHERE o.order_id = 9401
 ORDER BY a.serial_no;
+
+
+INSERT INTO asset_return
+SELECT 9440, h.allocation_id, 9401, TIMESTAMP '2027-01-12 17:30'
+FROM handover h
+WHERE h.allocation_id = 9422
+  AND h.handed_at <= TIMESTAMP '2027-01-12 17:30';
+
+INSERT INTO asset_return
+SELECT 9441, h.allocation_id, 9401, TIMESTAMP '2027-01-12 17:30'
+FROM handover h
+WHERE h.allocation_id = 9423
+  AND h.handed_at <= TIMESTAMP '2027-01-12 17:30';
+
+INSERT INTO inspection VALUES (9450, 9401, 9440, 9402, 'ok', '2027-01-12 18:30');
+INSERT INTO inspection VALUES (9451, 9402, 9441, 9402, 'ok', '2027-01-12 18:30');
+
+SELECT a.serial_no, r.returned_at, i.result, i.inspected_at
+FROM allocation al
+JOIN asset a ON a.asset_id = al.asset_id
+JOIN asset_return r ON r.allocation_id = al.allocation_id
+JOIN inspection i ON i.return_id = r.return_id
+WHERE al.order_line_id = 9411
+ORDER BY a.serial_no;
