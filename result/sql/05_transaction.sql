@@ -66,3 +66,35 @@ JOIN order_line ol ON ol.order_id = o.order_id
 LEFT JOIN allocation al ON al.order_line_id = ol.order_line_id
 WHERE o.order_id = 9501
 GROUP BY o.order_id, o.status;
+
+
+
+INSERT INTO rental_order VALUES (9502, 9500, 9500, '2027-02-10 09:00', '2027-02-12 18:00', 'requested');
+INSERT INTO order_line VALUES (9512, 9502, 9500, 2);
+
+SELECT o.order_id, o.status, count(al.allocation_id) AS allocated
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+LEFT JOIN allocation al ON al.order_line_id = ol.order_line_id
+WHERE o.order_id = 9502
+GROUP BY o.order_id, o.status;
+
+\set ON_ERROR_STOP off
+\set VERBOSITY verbose
+BEGIN ISOLATION LEVEL READ COMMITTED;
+SELECT asset_id, status FROM asset WHERE asset_id IN (9500, 9501) ORDER BY asset_id FOR UPDATE;
+INSERT INTO allocation VALUES (9530, 9512, 9500);
+INSERT INTO allocation VALUES (9531, 9512, 9500);
+UPDATE rental_order SET status = 'confirmed' WHERE order_id = 9502 AND status = 'requested';
+ROLLBACK;
+\set VERBOSITY default
+\set ON_ERROR_STOP on
+
+SELECT o.order_id, o.status, count(al.allocation_id) AS allocated
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+LEFT JOIN allocation al ON al.order_line_id = ol.order_line_id
+WHERE o.order_id = 9502
+GROUP BY o.order_id, o.status;
+
+SELECT count(*) AS allocation_9530 FROM allocation WHERE allocation_id = 9530;
