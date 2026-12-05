@@ -44,3 +44,66 @@ SELECT a.asset_id, a.serial_no, a.status,
 FROM asset a
 WHERE a.model_id = 9400
 ORDER BY a.asset_id;
+
+
+BEGIN;
+SELECT asset_id, status FROM asset WHERE asset_id IN (9400, 9401, 9402) ORDER BY asset_id FOR UPDATE;
+
+INSERT INTO allocation
+SELECT 9421, 9411, a.asset_id
+FROM asset a
+WHERE a.asset_id = 9400
+  AND a.status = 'available'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM allocation al
+      JOIN order_line ol ON ol.order_line_id = al.order_line_id
+      JOIN rental_order o ON o.order_id = ol.order_id
+      WHERE al.asset_id = a.asset_id
+        AND o.status <> 'cancelled'
+        AND o.start_at < TIMESTAMP '2027-01-12 18:00' + INTERVAL '3 hours'
+        AND TIMESTAMP '2027-01-10 09:00' < o.end_at + INTERVAL '3 hours');
+
+INSERT INTO allocation
+SELECT 9422, 9411, a.asset_id
+FROM asset a
+WHERE a.asset_id = 9401
+  AND a.status = 'available'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM allocation al
+      JOIN order_line ol ON ol.order_line_id = al.order_line_id
+      JOIN rental_order o ON o.order_id = ol.order_id
+      WHERE al.asset_id = a.asset_id
+        AND o.status <> 'cancelled'
+        AND o.start_at < TIMESTAMP '2027-01-12 18:00' + INTERVAL '3 hours'
+        AND TIMESTAMP '2027-01-10 09:00' < o.end_at + INTERVAL '3 hours');
+
+INSERT INTO allocation
+SELECT 9423, 9411, a.asset_id
+FROM asset a
+WHERE a.asset_id = 9402
+  AND a.status = 'available'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM allocation al
+      JOIN order_line ol ON ol.order_line_id = al.order_line_id
+      JOIN rental_order o ON o.order_id = ol.order_id
+      WHERE al.asset_id = a.asset_id
+        AND o.status <> 'cancelled'
+        AND o.start_at < TIMESTAMP '2027-01-12 18:00' + INTERVAL '3 hours'
+        AND TIMESTAMP '2027-01-10 09:00' < o.end_at + INTERVAL '3 hours');
+
+UPDATE rental_order SET status = 'confirmed'
+WHERE order_id = 9401
+  AND status = 'requested'
+  AND (SELECT count(*) FROM allocation WHERE order_line_id = 9411) = 2;
+COMMIT;
+
+SELECT o.order_id, o.status, al.allocation_id, a.serial_no
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+JOIN allocation al ON al.order_line_id = ol.order_line_id
+JOIN asset a ON a.asset_id = al.asset_id
+WHERE o.order_id = 9401
+ORDER BY al.allocation_id;
