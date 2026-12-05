@@ -223,3 +223,51 @@ JOIN asset a ON a.asset_id = al.asset_id
 JOIN asset_return r ON r.allocation_id = al.allocation_id
 WHERE o.order_id = 9402
 ORDER BY a.serial_no;
+
+
+INSERT INTO rental_order VALUES (9403, 9400, 9400, '2027-01-18 09:00', '2027-01-19 18:00', 'active');
+INSERT INTO order_line VALUES (9413, 9403, 9400, 1);
+INSERT INTO allocation VALUES (9426, 9413, 9402);
+INSERT INTO handover VALUES (9434, 9426, 9401, '2027-01-18 09:10', 'no visible damage');
+INSERT INTO asset_return VALUES (9444, 9426, 9401, '2027-01-19 17:00');
+
+BEGIN;
+INSERT INTO inspection VALUES (9454, 9402, 9444, 9402, 'damaged', '2027-01-19 17:30');
+UPDATE asset SET status = 'in_repair' WHERE asset_id = 9402;
+COMMIT;
+
+SELECT asset_id, serial_no, status FROM asset WHERE asset_id = 9402;
+
+INSERT INTO rental_order VALUES (9404, 9400, 9400, '2027-01-25 09:00', '2027-01-26 18:00', 'requested');
+INSERT INTO order_line VALUES (9414, 9404, 9400, 1);
+
+BEGIN;
+SELECT asset_id, status FROM asset WHERE asset_id = 9402 FOR UPDATE;
+
+INSERT INTO allocation
+SELECT 9427, 9414, a.asset_id
+FROM asset a
+WHERE a.asset_id = 9402
+  AND a.status = 'available'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM allocation al
+      JOIN order_line ol ON ol.order_line_id = al.order_line_id
+      JOIN rental_order o ON o.order_id = ol.order_id
+      WHERE al.asset_id = a.asset_id
+        AND o.status <> 'cancelled'
+        AND o.start_at < TIMESTAMP '2027-01-26 18:00' + INTERVAL '3 hours'
+        AND TIMESTAMP '2027-01-25 09:00' < o.end_at + INTERVAL '3 hours');
+
+UPDATE rental_order SET status = 'confirmed'
+WHERE order_id = 9404
+  AND status = 'requested'
+  AND (SELECT count(*) FROM allocation WHERE order_line_id = 9414) = 1;
+COMMIT;
+
+SELECT o.order_id, o.status, count(al.allocation_id) AS allocated
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+LEFT JOIN allocation al ON al.order_line_id = ol.order_line_id
+WHERE o.order_id = 9404
+GROUP BY o.order_id, o.status;
