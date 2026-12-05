@@ -100,3 +100,48 @@ SELECT 'customer' AS table_name, count(*) FROM customer WHERE customer_id >= 100
 UNION ALL SELECT 'staff', count(*) FROM staff WHERE staff_id >= 100001
 UNION ALL SELECT 'equipment_model', count(*) FROM equipment_model WHERE model_id >= 100001
 UNION ALL SELECT 'asset', count(*) FROM asset WHERE asset_id >= 100001;
+
+
+
+INSERT INTO rental_order
+SELECT 100001 + s * 500 + a,
+       100001 + (a * 37 + s * 11) % 1000,
+       100001 + a % 4,
+       TIMESTAMP '2025-01-01 09:00' + s * INTERVAL '4 days',
+       TIMESTAMP '2025-01-03 18:00' + s * INTERVAL '4 days',
+       CASE WHEN TIMESTAMP '2025-01-01 09:00' + s * INTERVAL '4 days' > TIMESTAMP '2026-12-05 12:00' THEN 'confirmed'
+            WHEN (a + s) % 20 = 0 THEN 'cancelled'
+            WHEN s >= 165 AND (a * 3 + s) % 25 = 0 THEN 'active'
+            ELSE 'closed' END
+FROM generate_series(0, 499) AS a
+CROSS JOIN generate_series(0, 181) AS s
+WHERE (a * 7 + s * 13) % 30 >= a % 30;
+
+INSERT INTO order_line
+SELECT order_id, order_id, 100001 + (order_id - 100001) % 500 % 30, 1
+FROM rental_order
+WHERE order_id >= 100001;
+
+INSERT INTO allocation
+SELECT order_id, order_id, 100001 + (order_id - 100001) % 500
+FROM rental_order
+WHERE order_id >= 100001;
+
+INSERT INTO handover
+SELECT order_id, order_id, 100005 + order_id % 3, start_at + INTERVAL '10 minutes', 'no visible damage'
+FROM rental_order
+WHERE order_id >= 100001 AND status IN ('active', 'closed');
+
+INSERT INTO asset_return
+SELECT order_id, order_id, 100005 + order_id % 3, end_at - INTERVAL '30 minutes'
+FROM rental_order
+WHERE order_id >= 100001 AND status = 'closed';
+
+INSERT INTO inspection
+SELECT order_id, 100001 + (order_id - 100001) % 500, order_id, 100008 + order_id % 3,
+       CASE WHEN order_id % 40 = 0 THEN 'damaged' ELSE 'ok' END,
+       end_at + INTERVAL '30 minutes'
+FROM rental_order
+WHERE order_id >= 100001 AND status = 'closed';
+
+SELECT status, count(*) FROM rental_order WHERE order_id >= 100001 GROUP BY status ORDER BY status;
