@@ -26,3 +26,29 @@ WHERE o.status = 'active'
   AND r.return_id IS NULL
   AND o.end_at < TIMESTAMP '2026-12-05 12:00'
 ORDER BY overdue_by DESC, o.order_id;
+
+
+
+SELECT m.name AS model, count(*) AS rentals,
+       round(sum(EXTRACT(EPOCH FROM o.end_at - o.start_at)) / 3600) AS booked_hours,
+       round(100 * sum(EXTRACT(EPOCH FROM o.end_at - o.start_at)) / 3600
+             / ((SELECT count(*) FROM asset x WHERE x.model_id = m.model_id) * 30 * 24), 1) AS utilisation_pct
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+JOIN allocation al ON al.order_line_id = ol.order_line_id
+JOIN asset a ON a.asset_id = al.asset_id
+JOIN equipment_model m ON m.model_id = a.model_id
+WHERE o.status <> 'cancelled'
+  AND o.start_at >= TIMESTAMP '2026-11-01'
+  AND o.start_at < TIMESTAMP '2026-12-01'
+GROUP BY m.model_id, m.name
+ORDER BY utilisation_pct DESC
+LIMIT 5;
+
+SELECT a.serial_no, count(*) AS damaged_count, max(i.inspected_at) AS last_damage
+FROM inspection i
+JOIN asset a ON a.asset_id = i.asset_id
+WHERE i.result = 'damaged'
+GROUP BY a.serial_no
+ORDER BY damaged_count DESC, a.serial_no
+LIMIT 5;
