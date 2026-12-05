@@ -29,3 +29,48 @@ SELECT 'customer' AS table_name, count(*) FROM customer WHERE customer_id BETWEE
 UNION ALL SELECT 'staff', count(*) FROM staff WHERE staff_id BETWEEN 1 AND 999
 UNION ALL SELECT 'equipment_model', count(*) FROM equipment_model WHERE model_id BETWEEN 1 AND 999
 UNION ALL SELECT 'asset', count(*) FROM asset WHERE asset_id BETWEEN 1 AND 999;
+
+
+
+INSERT INTO rental_order VALUES (1, 1, 1, '2026-11-02 09:00', '2026-11-04 18:00', 'closed');
+INSERT INTO rental_order VALUES (2, 2, 1, '2026-11-20 09:00', '2026-11-22 18:00', 'closed');
+INSERT INTO rental_order VALUES (3, 3, 1, '2026-12-01 09:00', '2026-12-03 18:00', 'active');
+INSERT INTO rental_order VALUES (4, 1, 1, '2026-12-10 09:00', '2026-12-12 18:00', 'confirmed');
+INSERT INTO rental_order VALUES (5, 2, 1, '2026-12-10 09:00', '2026-12-12 18:00', 'cancelled');
+INSERT INTO rental_order VALUES (6, 3, 1, '2026-12-15 09:00', '2026-12-16 18:00', 'requested');
+
+INSERT INTO order_line VALUES (1, 1, 1, 1);
+INSERT INTO order_line VALUES (2, 1, 2, 1);
+INSERT INTO order_line VALUES (3, 2, 1, 1);
+INSERT INTO order_line VALUES (4, 3, 1, 1);
+INSERT INTO order_line VALUES (5, 4, 2, 1);
+INSERT INTO order_line VALUES (6, 5, 1, 1);
+INSERT INTO order_line VALUES (7, 6, 3, 1);
+
+INSERT INTO allocation VALUES (1, 1, 1);
+INSERT INTO allocation VALUES (2, 2, 4);
+INSERT INTO allocation VALUES (3, 3, 3);
+INSERT INTO allocation VALUES (4, 4, 2);
+INSERT INTO allocation VALUES (5, 5, 5);
+INSERT INTO allocation VALUES (6, 6, 1);
+
+INSERT INTO handover VALUES (1, 1, 2, '2026-11-02 09:10', 'no visible damage');
+INSERT INTO handover VALUES (2, 2, 2, '2026-11-02 09:10', 'no visible damage');
+INSERT INTO handover VALUES (3, 3, 2, '2026-11-20 09:10', 'no visible damage');
+INSERT INTO handover VALUES (4, 4, 2, '2026-12-01 09:10', 'no visible damage');
+
+INSERT INTO asset_return VALUES (1, 1, 2, '2026-11-04 17:30');
+INSERT INTO asset_return VALUES (2, 2, 2, '2026-11-04 17:30');
+INSERT INTO asset_return VALUES (3, 3, 2, '2026-11-22 17:00');
+
+INSERT INTO inspection VALUES (1, 1, 1, 3, 'ok', '2026-11-04 18:30');
+INSERT INTO inspection VALUES (2, 4, 2, 3, 'ok', '2026-11-04 18:30');
+INSERT INTO inspection VALUES (3, 3, 3, 3, 'damaged', '2026-11-22 17:30');
+
+SELECT o.order_id, o.status, o.start_at, o.end_at, count(al.allocation_id) AS allocated
+FROM rental_order o
+JOIN order_line ol ON ol.order_id = o.order_id
+LEFT JOIN allocation al ON al.order_line_id = ol.order_line_id
+WHERE o.order_id BETWEEN 1 AND 999
+GROUP BY o.order_id, o.status, o.start_at, o.end_at
+ORDER BY o.order_id;
